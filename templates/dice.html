@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="mb-1 fw-bold text-dark d-flex align-items-center">
+            <i class="bi bi-dice-3 text-primary me-2 fs-3"></i> Dice — Phân tích khối con (Chọn)
+        </h4>
+        <p class="text-muted small mb-0">
+            Thao tác <strong>Dice</strong> giúp trích xuất một khối dữ liệu con (Sub-cube) bằng cách áp dụng điều kiện lọc trên nhiều chiều cùng lúc.
+        </p>
+    </div>
+    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
+        <i class="bi bi-layers me-1"></i> OLAP Operation
+    </span>
+</div>
+
+<div class="card mb-4 border-0 shadow-sm">
+    <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-funnel-fill text-primary me-2"></i> Bộ Lọc Đa Chiều (Control Panel)
+        </h6>
+        <span class="badge bg-light text-secondary border">Điều chỉnh tham số để Dice</span>
+    </div>
+    <div class="card-body bg-light rounded-bottom">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-geo-alt me-1"></i> Thành phố (Địa lý)</label>
+                <select name="matp" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    <option value="">-- Tất cả thành phố --</option>
+                    {% for r in tp_list %}
+                    <option value="{{ r['MaThanhPhoCH'] }}" {{ 'selected' if sel_matp==r['MaThanhPhoCH'] }}>
+                        {{ r['TenThanhPho'] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-box-seam me-1"></i> Mặt hàng (Sản phẩm)</label>
+                <select name="mamh" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    <option value="">-- Tất cả mặt hàng --</option>
+                    {% for r in mh_list %}
+                    <option value="{{ r['MaMatHang'] }}" {{ 'selected' if sel_mamh==r['MaMatHang'] }}>
+                        {{ r['MaMatHang'] }} - {{ r['MoTaMatHang'][:20] }}...
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-calendar3 me-1"></i> Từ năm</label>
+                <select name="nam_f" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    <option value="">-- Chọn --</option>
+                    {% for r in nam_list %}
+                    <option value="{{ r['Nam'] }}" {{ 'selected' if sel_namf==r['Nam'] }}>{{ r['Nam'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-calendar3 me-1"></i> Đến năm</label>
+                <select name="nam_t" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    <option value="">-- Chọn --</option>
+                    {% for r in nam_list %}
+                    <option value="{{ r['Nam'] }}" {{ 'selected' if sel_namt==r['Nam'] }}>{{ r['Nam'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm w-50 fw-bold shadow-sm">
+                    <i class="bi bi-search me-1"></i> Lọc
+                </button>
+                <a href="/dice" class="btn btn-outline-secondary btn-sm w-50 fw-bold bg-white shadow-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Hủy
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom border-light">
+        <h6 class="card-title mb-0 fw-bold text-dark">
+            <i class="bi bi-table text-success me-2"></i> Dữ liệu khối con (Sub-cube)
+        </h6>
+        {% if rows %}
+        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">
+            Hiển thị {{ rows|length }} dòng
+        </span>
+        {% endif %}
+    </div>
+
+    <div class="card-body pt-3">
+        {% if rows %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle w-100">
+                <thead class="table-light text-secondary">
+                    <tr>
+                        {% for c in cols %}
+                        <th class="text-nowrap">{{ c }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        {% for c in cols %}
+                        <td>
+                            {% if c == 'TonKho' %}
+                                <span class="badge bg-primary rounded-pill px-3 py-2 shadow-sm fs-6">{{ "{:,}".format(r[c]) }}</span>
+                            {% elif c == 'MaMatHang' %}
+                                <code class="text-primary fw-bold bg-light px-2 py-1 rounded border">{{ r[c] }}</code>
+                            {% else %}
+                                {{ r[c] }}
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 my-3">
+            <div class="d-inline-flex align-items-center justify-content-center bg-light rounded-circle mb-3" style="width: 80px; height: 80px;">
+                <i class="bi bi-inbox text-muted fs-1"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-1">Không có dữ liệu</h5>
+            <p class="text-muted small mb-0">Không tìm thấy khối dữ liệu nào phù hợp với các điều kiện lọc (Dice) hiện tại.</p>
+            <button class="btn btn-sm btn-outline-primary mt-3" onclick="window.location.href='/dice'">Xóa bộ lọc</button>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mt-4 p-3 bg-info bg-opacity-10 rounded-3 border-start border-info border-4 shadow-sm d-flex">
+    <i class="bi bi-lightbulb text-info fs-4 me-3 mt-1"></i>
+    <div>
+        <h6 class="fw-bold text-info-emphasis mb-1">Kiến thức OLAP: Thao tác Dice</h6>
+        <p class="mb-0 small text-dark">
+            Khác với <strong>Slice</strong> (chỉ cắt theo 1 chiều duy nhất), <strong>Dice</strong> cho phép bạn thiết lập điều kiện trên 2 chiều trở lên (ví dụ: Địa lý = HCM <strong>VÀ</strong> Sản phẩm = Lò vi sóng <strong>VÀ</strong> Thời gian = 2024). Kết quả trả về là một khối lập phương nhỏ hơn (sub-cube) nằm bên trong khối dữ liệu khổng lồ ban đầu.
+        </p>
+    </div>
+</div>
+{% endblock %}

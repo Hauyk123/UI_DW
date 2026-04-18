@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Hiệu ứng chuyển cảnh */
+    .fade-in-up { animation: fadeInUp 0.4s ease-out forwards; opacity: 0; }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hover cho bảng dữ liệu */
+    .table-hover tbody tr { transition: background-color 0.2s ease, transform 0.2s ease; }
+    .table-hover tbody tr:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        background-color: #f8fafc !important;
+        position: relative;
+        z-index: 1;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4 fade-in-up" style="animation-delay: 0s;">
+    <div>
+        <h4 class="mb-1 fw-bold text-dark d-flex align-items-center">
+            <i class="bi bi-scissors text-danger me-2 fs-3"></i> Slice — Phân tích lát cắt (Một chiều)
+        </h4>
+        <p class="text-muted small mb-0">
+            Cố định một chiều dữ liệu duy nhất để quan sát chi tiết các chiều còn lại của khối.
+        </p>
+    </div>
+    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
+        <i class="bi bi-layers me-1"></i> OLAP Operation
+    </span>
+</div>
+
+<div class="card mb-4 border-0 shadow-sm fade-in-up" style="animation-delay: 0.1s;">
+    <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-funnel-fill text-danger me-2"></i> Điều kiện cắt lát (Chọn 1 chiều)
+        </h6>
+        <span class="badge bg-light text-secondary border">Tip: Chỉ nên chọn 1 tiêu chí để tạo lát cắt chuẩn</span>
+    </div>
+    <div class="card-body bg-light rounded-bottom p-4">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-person-badge me-1"></i> Loại Khách Hàng</label>
+                <select name="loai" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    <option value="">-- Bỏ qua --</option>
+                    {% for r in loai_list %}
+                    <option value="{{ r['LoaiKhachHang'] }}" {{ 'selected' if sel_loai==r['LoaiKhachHang'] }}>
+                        {{ r['LoaiKhachHang'] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-calendar3 me-1"></i> Năm (Thời gian)</label>
+                <select name="nam" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    <option value="">-- Bỏ qua --</option>
+                    {% for r in nam_list %}
+                    <option value="{{ r['Nam'] }}" {{ 'selected' if sel_nam==r['Nam'] }}>{{ r['Nam'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-aspect-ratio me-1"></i> Kích cỡ (Sản phẩm)</label>
+                <select name="kichco" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    <option value="">-- Bỏ qua --</option>
+                    {% for r in kichco_list %}
+                    <option value="{{ r['KichCo'] }}" {{ 'selected' if sel_kichco==r['KichCo'] }}>
+                        {{ r['KichCo'] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-danger btn-sm w-50 fw-bold shadow-sm">
+                    <i class="bi bi-scissors me-1"></i> Cắt lát
+                </button>
+                <a href="/slice" class="btn btn-outline-secondary btn-sm w-50 fw-bold bg-white shadow-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Hủy
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4 fade-in-up" style="animation-delay: 0.2s;">
+    <div class="col-md-12">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-graph-up-arrow text-danger me-2"></i> Xu hướng Doanh thu của lát cắt
+                </h6>
+                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">Biểu đồ đường (Line Chart)</span>
+            </div>
+            <div class="card-body p-4">
+                <div style="height: 250px;">
+                    <canvas id="sliceChart"></canvas>
+                </div>
+                {% if not rows %}
+                <div class="text-center position-absolute top-50 start-50 translate-middle w-100">
+                    <p class="text-muted small mb-0"><i class="bi bi-bar-chart text-secondary opacity-50 fs-2 d-block mb-2"></i> Chưa có dữ liệu biểu đồ</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-12 fade-in-up" style="animation-delay: 0.3s;">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-dark">
+                    <i class="bi bi-table text-primary me-2"></i> Bảng dữ liệu chi tiết
+                </h6>
+                {% if rows %}
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1">
+                    Tìm thấy {{ rows|length }} dòng
+                </span>
+                {% endif %}
+            </div>
+            <div class="card-body pt-3">
+                {% if rows %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered align-middle w-100">
+                        <thead class="table-light text-secondary">
+                            <tr>
+                                {% for c in cols %}
+                                <th class="text-center text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">{{ c }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in rows %}
+                            <tr>
+                                {% for c in cols %}
+                                <td class="text-center">
+                                    {% if c == 'DoanhThu' %}
+                                        <strong class="text-success fs-6">{{ "{:,.0f}".format(r[c]) }} ₫</strong>
+                                    {% elif c == 'SoLuong' %}
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border px-3 py-2">{{ "{:,}".format(r[c]) }}</span>
+                                    {% else %}
+                                        <span class="text-dark fw-medium">{{ r[c] }}</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 my-3">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-light rounded-circle mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-inbox text-muted fs-1"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">Không có dữ liệu</h5>
+                    <p class="text-muted small mb-0">Hãy thiết lập điều kiện cắt lát (Slice) ở khung bên trên để xem dữ liệu.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 p-3 bg-danger bg-opacity-10 rounded-3 border-start border-danger border-4 shadow-sm d-flex fade-in-up" style="animation-delay: 0.4s;">
+    <i class="bi bi-lightbulb text-danger fs-4 me-3 mt-1"></i>
+    <div>
+        <h6 class="fw-bold text-danger-emphasis mb-1">Kiến thức OLAP: Thao tác Slice (Cắt lát)</h6>
+        <p class="mb-0 small text-dark">
+            Tưởng tượng khối dữ liệu của bạn như một chiếc bánh 3D (với 3 chiều: Khách hàng, Thời gian, Sản phẩm). <strong>Slice</strong> giống như việc bạn dùng dao cắt một lát mỏng, cố định một chiều (ví dụ: chỉ lấy lát bánh của Khách hàng "Du lịch") để phân tích chi tiết dữ liệu trên 2 chiều còn lại. <em>Lưu ý: Nếu bạn chọn từ 2 điều kiện trở lên, thao tác đó về mặt học thuật sẽ trở thành Dice (Cắt khối con).</em>
+        </p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        const rawData = {{ rows | tojson | safe }};
+        if (rawData.length === 0) return;
+
+        // Tạo nhãn trục X bằng cách ghép Năm và Quý (vd: "2024 - Q1")
+        const labels = rawData.map(row => row['Nam'] + ' - Q' + row['Quy']);
+        const dataDoanhThu = rawData.map(row => row['DoanhThu']);
+
+        const ctx = document.getElementById('sliceChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Doanh Thu (VNĐ)',
+                    data: dataDoanhThu,
+                    borderColor: '#f43f5e', /* Rose/Danger color */
+                    backgroundColor: 'rgba(244, 63, 94, 0.15)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#e11d48',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    fill: true,
+                    tension: 0.4 /* Làm cong đường line cho mượt */
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        border: { display: false },
+                        grid: { color: '#f1f5f9' },
+                        ticks: {
+                            callback: function(value) {
+                                return (value / 1000000) + ' Tr ₫';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return ' Doanh Thu: ' + context.parsed.y.toLocaleString() + ' ₫';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

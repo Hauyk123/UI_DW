@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Hiệu ứng chuyển cảnh */
+    .fade-in-up { animation: fadeInUp 0.4s ease-out forwards; opacity: 0; }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hover cho bảng dữ liệu chéo */
+    .table-hover tbody tr { transition: background-color 0.2s ease; }
+    .table-hover tbody tr:hover { background-color: #f8fafc !important; }
+</style>
+
+{% set measure = request.args.get('measure', 'doanhthu') %}
+
+<div class="d-flex justify-content-between align-items-center mb-4 fade-in-up" style="animation-delay: 0s;">
+    <div>
+        <h4 class="mb-1 fw-bold text-dark d-flex align-items-center">
+            <i class="bi bi-arrow-repeat text-info me-2 fs-3"></i> Pivot — Phân tích chéo (Xoay trục)
+        </h4>
+        <p class="text-muted small mb-0">
+            Biến đổi các chiều dữ liệu (Dimensions) từ hàng ngang thành cột dọc để tạo bảng đối chiếu chéo (Cross-tabulation).
+        </p>
+    </div>
+    <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
+        <i class="bi bi-layers me-1"></i> OLAP Operation
+    </span>
+</div>
+
+<div class="bg-white p-3 rounded-4 shadow-sm mb-4 d-flex justify-content-between align-items-center border border-light fade-in-up" style="animation-delay: 0.1s;">
+    <span class="fw-medium text-secondary mb-0">
+        <i class="bi bi-sliders me-2"></i> Chọn Độ đo (Measure) để xoay trục:
+    </span>
+    <div class="btn-group shadow-sm" role="group">
+        <a href="?measure=doanhthu" class="btn btn-sm {{ 'btn-info text-white fw-bold' if measure == 'doanhthu' else 'btn-outline-info' }} px-4">
+            <i class="bi bi-cash-coin me-1"></i> Theo Doanh Thu (VNĐ)
+        </a>
+        <a href="?measure=soluong" class="btn btn-sm {{ 'btn-info text-white fw-bold' if measure == 'soluong' else 'btn-outline-info' }} px-4">
+            <i class="bi bi-box-seam me-1"></i> Theo Số Lượng (Cái)
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 fade-in-up" style="animation-delay: 0.2s;">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-bar-chart-fill text-primary me-2"></i> Cơ cấu {{ 'Doanh Thu' if measure == 'doanhthu' else 'Số Lượng' }} theo Loại Khách Hàng từng năm
+                </h6>
+                <span class="badge bg-light text-secondary border">Stacked Bar Chart</span>
+            </div>
+            <div class="card-body p-4">
+                <div style="height: 350px;">
+                    <canvas id="pivotChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 fade-in-up" style="animation-delay: 0.3s;">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+                <h6 class="card-title mb-0 fw-bold text-dark">
+                    <i class="bi bi-table text-success me-2"></i> Bảng dữ liệu chéo (Cross-tabulation)
+                </h6>
+            </div>
+            <div class="card-body pt-3">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered align-middle w-100">
+                        <thead class="table-light text-secondary text-center align-middle">
+                            <tr>
+                                {% for c in cols %}
+                                <th class="text-uppercase" style="font-size: 0.75rem; letter-spacing: 0.5px;">{{ c }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in rows %}
+                            <tr>
+                                {% for c in cols %}
+                                <td class="{{ 'text-center' if c != 'Nam' }} {{ 'bg-light' if c == 'TongCong' }}">
+                                    {% if c == 'Nam' %}
+                                        <span class="badge bg-dark bg-opacity-10 text-dark border px-3 py-1 fs-6">{{ r[c] }}</span>
+                                    {% elif c == 'TongCong' %}
+                                        <strong class="text-primary fs-6">{{ "{:,.0f}".format(r[c]) }}</strong>
+                                    {% else %}
+                                        <span class="text-secondary fw-medium">{{ "{:,.0f}".format(r[c]) }}</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+
+                            {% if not rows %}
+                            <tr>
+                                <td colspan="100%" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-4 d-block mb-2"></i>
+                                    Không có dữ liệu cho bảng Pivot.
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 p-3 bg-secondary bg-opacity-10 rounded-3 border-start border-secondary border-4 shadow-sm d-flex fade-in-up" style="animation-delay: 0.4s;">
+    <i class="bi bi-lightbulb text-secondary fs-4 me-3 mt-1"></i>
+    <div>
+        <h6 class="fw-bold text-secondary-emphasis mb-1">Kiến thức OLAP: Thao tác Pivot (Xoay trục)</h6>
+        <p class="mb-0 small text-dark">
+            Thao tác <strong>Pivot</strong> thực hiện việc "xoay" các trục phân tích của khối dữ liệu (Cube). Trong ví dụ này, thay vì hiển thị dữ liệu dạng danh sách dọc dài ngoằng theo <code>Năm</code> và <code>Loại Khách Hàng</code>, Pivot đã "bẻ" chiều <code>Loại Khách Hàng</code> thành các cột riêng biệt (Du lịch, Bưu điện...). Điều này giúp tạo ra một bảng dữ liệu chéo (Cross-tabulation) rất dễ để con người so sánh và đối chiếu trực quan.
+        </p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Cấu hình font chữ đồng bộ
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        const rawData = {{ rows | tojson | safe }};
+        if (rawData.length === 0) return;
+
+        const measureLabel = "{{ 'Doanh Thu (VNĐ)' if measure == 'doanhthu' else 'Số Lượng (Cái)' }}";
+
+        const labels = rawData.map(row => row['Nam']);
+        const dataDuLich = rawData.map(row => row['Du lich'] || 0);
+        const dataBuuDien = rawData.map(row => row['Buu dien'] || 0);
+        const dataCaHai = rawData.map(row => row['DL and BD'] || 0);
+        const dataThuong = rawData.map(row => row['Thuong'] || 0);
+
+        const ctx = document.getElementById('pivotChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    // Phối màu hiện đại, ăn khớp với Dashboard
+                    { label: 'Khách Du Lịch', data: dataDuLich, backgroundColor: '#0ea5e9' }, /* Sky Blue */
+                    { label: 'Khách Bưu Điện', data: dataBuuDien, backgroundColor: '#10b981' }, /* Emerald */
+                    { label: 'Du Lịch & Bưu Điện', data: dataCaHai, backgroundColor: '#f59e0b' }, /* Amber */
+                    { label: 'Khách Thường', data: dataThuong, backgroundColor: '#94a3b8' } /* Slate */
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        stacked: true,
+                        grid: { display: false }
+                    },
+                    y: {
+                        stacked: true,
+                        border: { display: false },
+                        grid: { color: '#f1f5f9' },
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString() + ("{{ measure }}" === "doanhthu" ? " ₫" : "");
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, usePointStyle: true, pointStyle: 'circle' }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return ' ' + context.dataset.label + ': ' + context.parsed.y.toLocaleString() +
+                                       ("{{ measure }}" === "doanhthu" ? " ₫" : " cái");
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

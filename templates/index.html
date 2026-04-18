@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Hiệu ứng nổi cho thẻ KPI */
+    .kpi-card { transition: transform 0.2s ease, box-shadow 0.2s ease; overflow: hidden; position: relative; }
+    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+
+    /* Icon mờ phía sau thẻ KPI */
+    .kpi-bg-icon {
+        position: absolute;
+        right: -10px;
+        bottom: -20px;
+        font-size: 6rem;
+        opacity: 0.1;
+        transform: rotate(-15deg);
+        pointer-events: none;
+    }
+</style>
+
+<div class="container-fluid py-2 fade-in-up">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-end">
+            <div>
+                <h4 class="fw-bold text-dark mb-1 d-flex align-items-center">
+                    <i class="bi bi-speedometer2 text-primary me-2 fs-3"></i> Dashboard Tổng Quan
+                </h4>
+                <p class="text-muted small mb-0">Đồ án môn Kho dữ liệu và Khai phá dữ liệu | Hệ thống xử lý đặt hàng</p>
+            </div>
+            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 px-3 py-2 rounded-pill">
+                <i class="bi bi-clock-history me-1"></i> Dữ liệu cập nhật real-time
+            </span>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-primary bg-opacity-10 border-start border-primary border-4 rounded-3">
+                <div class="card-body">
+                    <h6 class="fw-bold text-primary mb-2 d-flex align-items-center">
+                        <i class="bi bi-info-circle-fill me-2"></i> Bối cảnh hệ thống (Architecture Context)
+                    </h6>
+                    <p class="mb-0 small text-dark">
+                        Hệ thống Data Warehouse này tích hợp dữ liệu từ <strong>SQL Server (Văn phòng đại diện)</strong> và <strong>Oracle (Bán hàng)</strong> thông qua quá trình ETL.
+                        Cấu trúc lưu trữ mô hình Đa chiều (Star Schema) hỗ trợ phân tích hành vi mua sắm của Khách hàng tại các chi nhánh cửa hàng trên nhiều phân cấp Địa lý và Thời gian.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 bg-primary text-white kpi-card rounded-4">
+                <div class="card-body d-flex flex-column justify-content-center position-relative">
+                    <div class="small fw-semibold mb-1 text-white-50 text-uppercase tracking-wider">Tổng Doanh Thu</div>
+                    <h3 class="fw-bold mb-0 text-white">27.500.000 ₫</h3>
+                    <i class="bi bi-cash-coin kpi-bg-icon text-white"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 kpi-card rounded-4 border-bottom border-success border-3">
+                <div class="card-body position-relative">
+                    <div class="text-muted small fw-semibold mb-1 text-uppercase">Bảng Chiều (Dimensions)</div>
+                    <h3 class="fw-bold mb-0 text-success">5</h3>
+                    <div class="small text-secondary mt-1 fw-medium">KH, MH, CH, VPDD, TG</div>
+                    <i class="bi bi-diagram-3 kpi-bg-icon text-success"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 kpi-card rounded-4 border-bottom border-warning border-3">
+                <div class="card-body position-relative">
+                    <div class="text-muted small fw-semibold mb-1 text-uppercase">Bảng Sự Kiện (Facts)</div>
+                    <h3 class="fw-bold mb-0 text-warning">2</h3>
+                    <div class="small text-secondary mt-1 fw-medium">Bán Hàng, Tồn Kho</div>
+                    <i class="bi bi-database kpi-bg-icon text-warning"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100 kpi-card rounded-4 border-bottom border-info border-3">
+                <div class="card-body position-relative">
+                    <div class="text-muted small fw-semibold mb-1 text-uppercase">Thao tác OLAP</div>
+                    <h3 class="fw-bold mb-0 text-info">5</h3>
+                    <div class="small text-secondary mt-1 fw-medium">Drill, Roll, Slice, Dice, Pivot</div>
+                    <i class="bi bi-layers kpi-bg-icon text-info"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-header bg-white py-3 border-bottom border-light d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-graph-up text-primary me-2"></i> Xu hướng Doanh thu
+                    </h6>
+                    <span class="badge bg-light text-secondary">Theo Quý</span>
+                </div>
+                <div class="card-body p-4">
+                    <canvas id="doanhThuChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100 rounded-4">
+                <div class="card-header bg-white py-3 border-bottom border-light">
+                    <h6 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-pie-chart text-success me-2"></i> Cơ cấu Khách hàng
+                    </h6>
+                </div>
+                <div class="card-body d-flex justify-content-center align-items-center p-4">
+                    <canvas id="khachHangChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-12">
+            <div class="card border-0 shadow-sm rounded-4 bg-white">
+                <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between">
+                    <div class="mb-3 mb-md-0">
+                        <h6 class="fw-bold mb-1 text-dark">
+                            <i class="bi bi-lightning-charge text-warning me-2"></i> Truy cập nhanh phân tích đa chiều
+                        </h6>
+                        <p class="small text-muted mb-0">Khám phá dữ liệu qua các khối Cube với 5 thao tác tiêu chuẩn.</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="/drilldown" class="btn btn-outline-primary btn-sm rounded-pill fw-medium px-3 shadow-sm"><i class="bi bi-chevron-bar-down me-1"></i> Drill Down</a>
+                        <a href="/rollup" class="btn btn-outline-success btn-sm rounded-pill fw-medium px-3 shadow-sm"><i class="bi bi-chevron-bar-up me-1"></i> Roll Up</a>
+                        <a href="/slice" class="btn btn-outline-danger btn-sm rounded-pill fw-medium px-3 shadow-sm"><i class="bi bi-scissors me-1"></i> Slice</a>
+                        <a href="/dice" class="btn btn-outline-secondary btn-sm rounded-pill fw-medium px-3 shadow-sm"><i class="bi bi-dice-3 me-1"></i> Dice</a>
+                        <a href="/pivot" class="btn btn-outline-info btn-sm rounded-pill fw-medium px-3 shadow-sm"><i class="bi bi-arrow-repeat me-1"></i> Pivot</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Cấu hình chung cho Chart.js để font chữ khớp với giao diện
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        // Biểu đồ Doanh thu (Line Chart)
+        const ctxDoanhThu = document.getElementById('doanhThuChart').getContext('2d');
+        new Chart(ctxDoanhThu, {
+            type: 'line',
+            data: {
+                labels: ['Q1/2023', 'Q2/2023', 'Q3/2023', 'Q4/2023', 'Q1/2024', 'Q2/2024'],
+                datasets: [{
+                    label: 'Doanh thu (VNĐ)',
+                    data: [12000000, 15000000, 14500000, 25000000, 10500000, 12000000],
+                    borderColor: '#38bdf8', /* Xanh dương sáng (Sky blue) */
+                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#0284c7',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    fill: true,
+                    tension: 0.4 /* Làm cong mượt mà */
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        padding: 10,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y.toLocaleString() + ' ₫';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        border: { display: false },
+                        grid: { color: '#f1f5f9' },
+                        ticks: {
+                            callback: function(value) {
+                                return (value / 1000000) + ' Tr';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Biểu đồ Cơ cấu khách hàng (Doughnut Chart)
+        const ctxKhachHang = document.getElementById('khachHangChart').getContext('2d');
+        new Chart(ctxKhachHang, {
+            type: 'doughnut',
+            data: {
+                labels: ['Du lịch', 'Bưu điện', 'Thường'],
+                datasets: [{
+                    data: [45, 30, 25],
+                    // Phối màu hiện đại: Xanh lá (Emerald), Vàng nhạt (Amber), Xám xanh (Slate)
+                    backgroundColor: ['#10b981', '#f59e0b', '#94a3b8'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%', /* Làm mỏng viền doughnut */
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { padding: 20, usePointStyle: true, pointStyle: 'circle' }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return ' ' + context.label + ': ' + context.parsed + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

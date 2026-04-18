@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Hiệu ứng chuyển cảnh */
+    .fade-in-up { animation: fadeInUp 0.4s ease-out forwards; opacity: 0; }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hover cho dòng trong bảng */
+    .table-hover tbody tr { transition: background-color 0.2s ease, transform 0.2s ease; }
+    .table-hover tbody tr:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        background-color: #f8fafc !important;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Style cho khung chứa Code SQL */
+    .sql-terminal {
+        background-color: #0f172a;
+        border-radius: 0.5rem;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+    }
+    .sql-terminal-header {
+        background-color: #1e293b;
+        border-bottom: 1px solid #334155;
+        border-top-left-radius: 0.5rem;
+        border-top-right-radius: 0.5rem;
+    }
+</style>
+
+{% set q_desc = {
+  1: 'Danh sách cửa hàng, thông tin địa lý và các mặt hàng được lưu kho',
+  2: 'Lịch sử các đơn đặt hàng của một khách hàng cụ thể',
+  3: 'Danh sách cửa hàng có bán mặt hàng được đặt bởi khách hàng',
+  4: 'Văn phòng đại diện và cửa hàng lưu kho mặt hàng vượt ngưỡng',
+  5: 'Chi tiết mặt hàng đặt và các cửa hàng cung cấp (theo khách hàng)',
+  6: 'Thông tin địa lý (Thành phố, Bang) nơi khách hàng sinh sống',
+  7: 'Mức độ tồn kho của một mặt hàng tại tất cả cửa hàng trong 1 thành phố',
+  8: 'Chi tiết đơn hàng: Mặt hàng, Khách hàng, Cửa hàng và Thành phố',
+  9: 'Thống kê phân loại Khách hàng du lịch và Khách hàng bưu điện'
+} %}
+
+<div class="d-flex align-items-center mb-4 fade-in-up" style="animation-delay: 0s;">
+    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fs-5 me-3 px-3 py-2 rounded-3 shadow-sm">
+        <i class="bi bi-search me-1"></i> Q{{ qid }}
+    </span>
+    <h4 class="mb-0 text-dark fw-bold">{{ q_desc[qid] }}</h4>
+</div>
+
+<div class="card mb-4 border-0 shadow-sm fade-in-up" style="animation-delay: 0.1s;">
+    <div class="card-header bg-white py-3 border-bottom border-light">
+        <h6 class="fw-bold mb-0 text-dark">
+            <i class="bi bi-sliders text-success me-2"></i> Tham số truy vấn
+        </h6>
+    </div>
+    <div class="card-body bg-light rounded-bottom">
+        <form method="get" class="row g-3 align-items-end">
+
+            {% if qid in [2, 3, 5, 6, 8] %}
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-person-circle me-1"></i> Chọn Khách Hàng</label>
+                <select name="makh" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    {% for kh in kh_list %}
+                    <option value="{{ kh['MaKH'] }}" {{ 'selected' if makh == kh['MaKH'] }}>
+                        {{ kh['MaKH'] }} - {{ kh['TenKhachHang'] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            {% if qid in [4, 7] %}
+            <div class="col-md-4">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-box-seam me-1"></i> Chọn Mặt Hàng</label>
+                <select name="mamh" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    {% for mh in mh_list %}
+                    <option value="{{ mh['MaMH'] }}" {{ 'selected' if mamh == mh['MaMH'] }}>
+                        {{ mh['MaMH'] }} - {{ mh['MoTa'] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            {% if qid == 7 %}
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-geo-alt me-1"></i> Chọn Thành Phố</label>
+                <select name="matp" class="form-select form-select-sm shadow-none border-secondary-subtle">
+                    {% for tp in tp_list %}
+                    <option value="{{ tp['MaThanhPho'] }}" {{ 'selected' if matp == tp['MaThanhPho'] }}>
+                        {{ tp['TenThanhPho'] }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            {% if qid == 4 %}
+            <div class="col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1"><i class="bi bi-arrow-bar-up me-1"></i> Ngưỡng Tồn Kho (>)</label>
+                <input type="number" name="nguong" value="{{ nguong }}" class="form-control form-control-sm shadow-none border-secondary-subtle">
+            </div>
+            {% endif %}
+
+            {% if qid not in [1, 9] %}
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-success btn-sm w-100 fw-bold shadow-sm">
+                    <i class="bi bi-lightning-charge-fill me-1"></i> Thực thi
+                </button>
+            </div>
+            {% endif %}
+        </form>
+
+        {% if qid in [1, 9] %}
+        <div class="text-muted small mt-2 d-flex align-items-center">
+            <i class="bi bi-info-circle text-primary me-2"></i>
+            <em>Truy vấn này báo cáo số liệu tổng hợp trên toàn hệ thống, không yêu cầu tham số đầu vào.</em>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="mb-4 fade-in-up" style="animation-delay: 0.2s;">
+    <button class="btn btn-outline-secondary btn-sm fw-medium bg-white shadow-sm" type="button" data-bs-toggle="collapse" data-bs-target="#sqlCodeBox" aria-expanded="false" aria-controls="sqlCodeBox">
+        <i class="bi bi-terminal me-1"></i> Xem giải thích kỹ thuật (SQL Query)
+    </button>
+
+    <div class="collapse mt-2" id="sqlCodeBox">
+        <div class="sql-terminal border-0 shadow-sm mt-2">
+            <div class="sql-terminal-header py-2 px-3 d-flex align-items-center">
+                <div class="d-flex gap-1 me-3">
+                    <span class="rounded-circle bg-danger" style="width: 10px; height: 10px;"></span>
+                    <span class="rounded-circle bg-warning" style="width: 10px; height: 10px;"></span>
+                    <span class="rounded-circle bg-success" style="width: 10px; height: 10px;"></span>
+                </div>
+                <span class="text-info small fw-bold font-monospace mb-0" style="font-size: 0.75rem;">DW_BanHang > Thực thi trên Fact & Dimension Tables</span>
+            </div>
+            <div class="p-3">
+                <pre class="mb-0 text-light" style="font-family: Consolas, 'Courier New', monospace; font-size: 0.85rem; white-space: pre-wrap; line-height: 1.5;"><code>{{ raw_sql }}</code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row fade-in-up" style="animation-delay: 0.3s;">
+    <div class="col-md-{{ '8' if qid == 9 and rows else '12' }}">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom border-light">
+                <h6 class="card-title mb-0 fw-bold text-dark">
+                    <i class="bi bi-table text-primary me-2"></i> Bảng dữ liệu kết quả
+                </h6>
+                {% if rows %}
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-2 py-1">
+                    Hiển thị {{ rows|length }} dòng
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="card-body pt-3">
+                {% if rows %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle w-100">
+                        <thead class="table-light text-secondary">
+                            <tr>
+                                {% for c in cols %}
+                                <th class="text-nowrap">{{ c }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in rows %}
+                            <tr>
+                                {% for c in cols %}
+                                <td>
+                                    {% set value = r[c] %}
+
+                                    {% if c in ['DoanhThu', 'DonGia', 'GiaDat'] %}
+                                        <strong class="text-success">{{ "{:,.0f}".format(value) }} ₫</strong>
+                                    {% elif c in ['SoLuong', 'TonKho', 'TongSL', 'SoLuongBan'] %}
+                                        <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-2 py-1 fs-6">{{ "{:,}".format(value) }}</span>
+                                    {% elif c in ['MaDon', 'MaKH', 'MaMH', 'MaCuaHang', 'LoaiKhachHang'] %}
+                                        <code class="text-dark fw-bold bg-light border px-2 py-1 rounded">{{ value }}</code>
+                                    {% else %}
+                                        <span class="text-dark">{{ value }}</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 my-3">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-light rounded-circle mb-3" style="width: 80px; height: 80px;">
+                        <i class="bi bi-inbox text-muted fs-1"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">Không có dữ liệu</h5>
+                    <p class="text-muted small mb-0">Không tìm thấy bản ghi nào thỏa mãn điều kiện tìm kiếm hiện tại.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if qid == 9 and rows %}
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-header bg-white py-3 border-bottom border-light">
+                <h6 class="card-title mb-0 fw-bold text-dark">
+                    <i class="bi bi-pie-chart text-success me-2"></i> Cơ cấu Khách hàng
+                </h6>
+            </div>
+            <div class="card-body d-flex justify-content-center align-items-center p-4">
+                <div style="width: 100%; max-width: 300px;">
+                    <canvas id="q9Chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#64748b';
+
+            const rawData = {{ rows | tojson | safe }};
+            const labels = rawData.map(r => r['LoaiKhachHang']);
+            const data = rawData.map(r => r['SoLuong']);
+
+            new Chart(document.getElementById('q9Chart'), {
+                type: 'doughnut', /* Chuyển sang doughnut cho hiện đại */
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        // Phối màu: Sky Blue, Emerald, Amber, Slate
+                        backgroundColor: ['#0ea5e9', '#10b981', '#f59e0b', '#94a3b8'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: '65%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { padding: 20, usePointStyle: true, pointStyle: 'circle' }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            padding: 10,
+                            cornerRadius: 8
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

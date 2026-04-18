@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    /* Hiệu ứng chuyển cảnh cho trang */
+    .fade-in-up { animation: fadeInUp 0.4s ease-out forwards; opacity: 0; }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tối ưu hiệu ứng hover cho dòng trong bảng */
+    .table-hover tbody tr { transition: background-color 0.2s ease, transform 0.2s ease; }
+    .table-hover tbody tr:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        background-color: #f8fafc !important;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Phong cách Breadcrumb hiện đại */
+    .olap-path .breadcrumb-item + .breadcrumb-item::before {
+        content: "\F285"; /* Bootstrap Icon chevron-right */
+        font-family: "bootstrap-icons";
+        color: #94a3b8;
+        font-size: 0.85rem;
+        padding: 0 0.5rem;
+    }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4 fade-in-up" style="animation-delay: 0s;">
+    <div>
+        <h4 class="mb-1 fw-bold text-dark d-flex align-items-center">
+            <i class="bi bi-chevron-bar-down text-primary me-2 fs-3"></i> Drill Down — Phân tích chi tiết (Khoan xuống)
+        </h4>
+        <p class="text-muted small mb-0">
+            Đi sâu vào dữ liệu từ mức độ tổng hợp cao (Năm) xuống mức độ chi tiết hơn (Quý, Tháng).
+        </p>
+    </div>
+    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
+        <i class="bi bi-layers me-1"></i> OLAP Operation
+    </span>
+</div>
+
+<nav aria-label="breadcrumb" class="mb-4 fade-in-up" style="animation-delay: 0.1s;">
+    <div class="bg-white p-3 rounded-3 shadow-sm border-start border-primary border-4 d-flex align-items-center">
+        <i class="bi bi-signpost-split text-primary fs-5 me-3"></i>
+        <ol class="breadcrumb olap-path mb-0 w-100 align-items-center">
+            <li class="breadcrumb-item {{ 'active fw-bold text-primary' if level == 'nam' }}">
+                {% if level != 'nam' %}
+                    <a href="/drilldown" class="text-decoration-none fw-medium text-secondary">
+                        <i class="bi bi-calendar4 me-1"></i> Tổng quan Năm
+                    </a>
+                {% else %}
+                    <i class="bi bi-calendar4 me-1"></i> Tổng quan Năm
+                {% endif %}
+            </li>
+
+            {% if level in ['quy', 'thang'] %}
+            <li class="breadcrumb-item {{ 'active fw-bold text-primary' if level == 'quy' }}">
+                {% if level == 'thang' %}
+                    <a href="/drilldown?nam={{ nam }}" class="text-decoration-none fw-medium text-secondary">
+                        <i class="bi bi-pie-chart me-1"></i> Quý (Năm {{ nam }})
+                    </a>
+                {% else %}
+                    <i class="bi bi-pie-chart me-1"></i> Phân tích Quý (Năm {{ nam }})
+                {% endif %}
+            </li>
+            {% endif %}
+
+            {% if level == 'thang' %}
+            <li class="breadcrumb-item active fw-bold text-primary">
+                <i class="bi bi-calendar2-week me-1"></i> Phân tích Tháng (Quý {{ quy }} - Năm {{ nam }})
+            </li>
+            {% endif %}
+        </ol>
+    </div>
+</nav>
+
+<div class="card border-0 shadow-sm fade-in-up" style="animation-delay: 0.2s;">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom border-light">
+        <h6 class="card-title mb-0 fw-bold text-dark">
+            <i class="bi bi-graph-up-arrow text-success me-2"></i> Báo cáo Doanh thu & Sản lượng
+        </h6>
+        <span class="badge bg-light text-secondary border">Mức độ chi tiết:
+            {{ 'Năm' if level == 'nam' else ('Quý' if level == 'quy' else 'Tháng') }}
+        </span>
+    </div>
+    <div class="card-body pt-3">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle w-100">
+                <thead class="table-light text-secondary">
+                    <tr>
+                        {% for c in cols %}
+                        <th class="text-nowrap">{{ c }}</th>
+                        {% endfor %}
+                        {% if level != 'thang' %}
+                        <th class="text-center" style="width: 150px;">Hành động</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        {% for c in cols %}
+                        <td>
+                            {% if c == 'DoanhThu' %}
+                                <span class="fw-bold text-success fs-6">{{ "{:,.0f}".format(r[c]) }} ₫</span>
+                            {% elif c == 'SoLuong' %}
+                                <span class="badge bg-secondary bg-opacity-10 text-secondary border px-2 py-1">{{ "{:,}".format(r[c]) }}</span>
+                            {% else %}
+                                <strong class="text-dark">{{ r[c] }}</strong>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+
+                        {% if level == 'nam' %}
+                        <td class="text-center">
+                            <a href="/drilldown?nam={{ r['Nam'] }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm fw-medium">
+                                <i class="bi bi-arrow-down-circle me-1"></i> Khoan xuống Quý
+                            </a>
+                        </td>
+                        {% elif level == 'quy' %}
+                        <td class="text-center">
+                            <a href="/drilldown?nam={{ nam }}&quy={{ r['Quy'] }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm fw-medium">
+                                <i class="bi bi-arrow-down-circle me-1"></i> Khoan xuống Tháng
+                            </a>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+
+                    {% if not rows %}
+                    <tr>
+                        <td colspan="100%" class="text-center py-4 text-muted">
+                            <i class="bi bi-inbox fs-4 d-block mb-2"></i>
+                            Không có dữ liệu ở cấp độ này.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 p-3 bg-primary bg-opacity-10 rounded-3 border-start border-primary border-4 shadow-sm d-flex fade-in-up" style="animation-delay: 0.3s;">
+    <i class="bi bi-lightbulb text-primary fs-4 me-3 mt-1"></i>
+    <div>
+        <h6 class="fw-bold text-primary mb-1">Kiến thức OLAP: Thao tác Drill Down</h6>
+        <p class="mb-0 small text-dark">
+            <strong>Drill Down (Khoan xuống)</strong> là thao tác điều hướng dữ liệu từ dạng tổng hợp cao xuống dạng chi tiết hơn dọc theo một phân cấp chiều (Hierarchy)[cite: 204]. Ở biểu đồ này, phân cấp của chiều Thời Gian đi từ <code>Năm &rarr; Quý &rarr; Tháng</code>[cite: 158]. Thao tác này rất hữu ích để tìm ra nguyên nhân (root cause) đằng sau một con số tổng hợp (ví dụ: phát hiện tháng nào khiến quý 2 bị giảm doanh thu).
+        </p>
+    </div>
+</div>
+{% endblock %}

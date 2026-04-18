@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>OLAP - Kho Dữ Liệu Bán Hàng</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        /* Base Styling */
+        body {
+            background-color: #f1f5f9; /* Nền xám nhạt hiện đại */
+            font-family: 'Inter', sans-serif;
+            color: #334155;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Sidebar Styling - Deep Slate/Navy */
+        .sidebar {
+            min-height: 100vh;
+            background-color: #1e293b;
+            padding-top: 1.5rem;
+            position: fixed;
+            width: 260px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            padding: 0 1.5rem 1.5rem 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 1rem;
+        }
+
+        .sidebar a {
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            padding: 10px 1.5rem;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar a:hover {
+            color: #f8fafc;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .sidebar a.active {
+            background-color: #0f172a;
+            color: #38bdf8; /* Xanh nhạt công nghệ */
+            border-left: 3px solid #38bdf8;
+        }
+
+        .sidebar a i {
+            margin-right: 10px;
+            font-size: 1.1rem;
+        }
+
+        .sidebar .section-title {
+            color: #64748b;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            padding: 1.5rem 1.5rem 0.5rem 1.5rem;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        /* Lưới riêng cho 9 Câu Nghiệp Vụ */
+        .query-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            padding: 0 1.5rem;
+        }
+
+        .query-grid a {
+            padding: 8px 0;
+            justify-content: center;
+            border-radius: 6px;
+            border-left: none;
+            background-color: rgba(255,255,255,0.03);
+        }
+
+        .query-grid a.active {
+            background-color: #38bdf8;
+            color: #0f172a;
+            border-left: none;
+            font-weight: 700;
+        }
+
+        /* Content Area */
+        .content-wrapper {
+            margin-left: 260px; /* Khớp sidebar width */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header Bar (Mới) */
+        .top-header {
+            height: 60px;
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            padding: 0 2rem;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        }
+
+        .main-content {
+            padding: 2rem;
+            flex-grow: 1;
+        }
+
+        /* Cải thiện hiển thị Card & Table chung cho toàn hệ thống */
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .table { font-size: 0.875rem; }
+        .table thead th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .badge { font-weight: 500; letter-spacing: 0.3px; }
+    </style>
+</head>
+<body>
+<div class="d-flex">
+
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <span class="text-white h5 fw-bold d-flex align-items-center">
+                <i class="bi bi-hdd-network text-info me-2"></i> DW Analytics
+            </span>
+            <small class="text-secondary" style="font-size: 0.75rem;">Sales Order Processing</small>
+        </div>
+
+        <a href="/" class="{{ 'active' if request.path == '/' }}">
+            <i class="bi bi-grid-1x2"></i> Tổng quan (Dashboard)
+        </a>
+
+        <div class="section-title">Thao tác OLAP</div>
+        <a href="/drilldown" class="{{ 'active' if request.path == '/drilldown' }}">
+            <i class="bi bi-chevron-bar-down"></i> Drill Down
+        </a>
+        <a href="/rollup" class="{{ 'active' if request.path == '/rollup' }}">
+            <i class="bi bi-chevron-bar-up"></i> Roll Up
+        </a>
+        <a href="/slice" class="{{ 'active' if request.path == '/slice' }}">
+            <i class="bi bi-scissors"></i> Slice
+        </a>
+        <a href="/dice" class="{{ 'active' if request.path == '/dice' }}">
+            <i class="bi bi-dice-3"></i> Dice
+        </a>
+        <a href="/pivot" class="{{ 'active' if request.path == '/pivot' }}">
+            <i class="bi bi-arrow-repeat"></i> Pivot
+        </a>
+
+        <div class="section-title mt-3 mb-2">9 Câu Nghiệp Vụ</div>
+        <div class="query-grid">
+            {% for i in range(1, 10) %}
+            <a href="/query/{{ i }}" class="{{ 'active' if request.path == '/query/' ~ i }}">Q{{ i }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="content-wrapper w-100">
+        <header class="top-header justify-content-between">
+            <div class="text-muted small fw-medium">
+                <i class="bi bi-building me-1"></i> PTIT Information Systems Data Warehouse
+            </div>
+            <div>
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1">
+                    <i class="bi bi-check-circle-fill me-1"></i> System Online
+                </span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="container-fluid p-0">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+        // Cấu hình DataTables với giao diện gọn gàng hơn
+        $('.table').DataTable({
+            "language": {
+                "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/vi.json"
+            },
+            "pageLength": 10,
+            "lengthMenu": [5, 10, 25, 50],
+            "dom": '<"row align-items-center mb-3"<"col-md-6"l><"col-md-6"f>>rt<"row align-items-center mt-3"<"col-md-6"i><"col-md-6"p>>',
+        });
+    });
+</script>
+</body>
+</html>
